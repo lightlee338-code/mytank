@@ -1,7 +1,18 @@
 import { act, fireEvent, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { MOVE_RANGE, POWER_VELOCITY_SCALE } from "@/config/tank-game"
+import { MOVE_RANGE, POWER_VELOCITY_SCALE, WIND_CHANGE_INTERVAL_MS } from "@/config/tank-game"
 import { useTankGameEngine } from "./useTankGameEngine"
+
+function mulberry32(seed: number) {
+  let a = seed
+  return () => {
+    a |= 0
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
 
 describe("useTankGameEngine - tank movement", () => {
   beforeEach(() => {
@@ -143,5 +154,30 @@ describe("useTankGameEngine - power charge and fire", () => {
     // initial angle points straight up (90deg): all charged power becomes vy, vx stays 0
     expect(result.current.state.projectile!.vx).toBeCloseTo(0)
     expect(result.current.state.projectile!.vy).toBeCloseTo(chargedPower * POWER_VELOCITY_SCALE, 0)
+  })
+})
+
+describe("useTankGameEngine - wind and weather changes", () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("[S4-1][S4-2] wind and weather refresh once the scheduled interval elapses", () => {
+    const rng = mulberry32(42)
+    const { result } = renderHook(() => useTankGameEngine(rng))
+    const initialWind = result.current.state.wind
+
+    act(() => {
+      vi.advanceTimersByTime(WIND_CHANGE_INTERVAL_MS[1] + 1000)
+    })
+
+    expect(result.current.state.wind).not.toEqual(initialWind)
+    expect(["clear", "rain", "snow"]).toContain(result.current.state.weather)
+    expect(result.current.state.nextWeatherChangeAt).toBeGreaterThan(-100)
+    expect(result.current.state.nextWeatherChangeAt).toBeLessThanOrEqual(WIND_CHANGE_INTERVAL_MS[1])
   })
 })

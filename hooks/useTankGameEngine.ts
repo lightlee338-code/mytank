@@ -16,7 +16,8 @@ import {
 import { createLevel } from "@/lib/tank-game/level"
 import { stepProjectile } from "@/lib/tank-game/physics"
 import { heightAt } from "@/lib/tank-game/terrain"
-import type { GameState } from "@/types/tank-game"
+import { pickWeather, pickWind, scheduleNextChangeMs } from "@/lib/tank-game/weather"
+import type { GameState, Rng } from "@/types/tank-game"
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value))
@@ -26,8 +27,8 @@ function initialTankAngle(): number {
   return (ANGLE_MIN + ANGLE_MAX) / 2
 }
 
-export function createInitialState(level = 1): GameState {
-  const levelData = createLevel(level)
+export function createInitialState(level = 1, rng: Rng = Math.random): GameState {
+  const levelData = createLevel(level, rng)
   return {
     level,
     status: "ready",
@@ -39,14 +40,14 @@ export function createInitialState(level = 1): GameState {
       power: POWER_MIN,
       charging: false,
     },
-    wind: { direction: 1, speed: 0, displaySpeed: 0 },
-    weather: "clear",
+    wind: pickWind(rng),
+    weather: pickWeather(rng),
     terrain: levelData.terrain,
     obstacles: levelData.obstacles,
     targets: levelData.targets,
     projectile: null,
     explosion: null,
-    nextWeatherChangeAt: 0,
+    nextWeatherChangeAt: scheduleNextChangeMs(rng),
   }
 }
 
@@ -58,43 +59,42 @@ interface TickInput {
   charging: boolean
 }
 
-type Action = { type: "TICK"; dt: number; input: TickInput } | { type: "FIRE" }
+type Action = { type: "TICK"; dt: number; input: TickInput; rng: Rng } | { type: "FIRE" }
 
 function reducer(state: GameState, action: Action): GameState {
   switch (action.type) {
     case "TICK": {
-      const { dt, input } = action
+      const { dt, input, rng } = action
       let tank = state.tank
-      let changed = false
 
       if (input.left !== input.right) {
         const x = clamp(tank.x + (input.right ? 1 : -1) * MOVE_SPEED * dt, MOVE_RANGE.min, MOVE_RANGE.max)
         tank = { ...tank, x }
-        changed = true
       }
       if (input.up !== input.down) {
         const angle = clamp(tank.angle + (input.up ? 1 : -1) * ANGLE_SPEED * dt, ANGLE_MIN, ANGLE_MAX)
         tank = { ...tank, angle }
-        changed = true
       }
       if (tank.charging !== input.charging) {
         tank = { ...tank, charging: input.charging }
-        changed = true
       }
       if (input.charging && state.ammoRemaining > 0) {
         const power = Math.min(POWER_MAX, tank.power + POWER_CHARGE_RATE * dt)
         tank = { ...tank, power }
-        changed = true
       }
 
-      let projectile = state.projectile
-      if (projectile) {
-        projectile = stepProjectile(state, dt)
-        changed = true
+      const projectile = state.projectile ? stepProjectile(state, dt) : null
+
+      let wind = state.wind
+      let weather = state.weather
+      let nextWeatherChangeAt = state.nextWeatherChangeAt - dt * 1000
+      if (nextWeatherChangeAt <= 0) {
+        wind = pickWind(rng)
+        weather = pickWeather(rng)
+        nextWeatherChangeAt = scheduleNextChangeMs(rng)
       }
 
-      if (!changed) return state
-      return { ...state, tank, projectile }
+      return { ...state, tank, projectile, wind, weather, nextWeatherChangeAt }
     }
     case "FIRE": {
       if (state.ammoRemaining <= 0) return state
@@ -118,8 +118,8 @@ function reducer(state: GameState, action: Action): GameState {
   }
 }
 
-export function useTankGameEngine() {
-  const [state, dispatch] = useReducer(reducer, undefined, () => createInitialState(1))
+export function useTankGameEngine(rng: Rng = Math.random) {
+  const [state, dispatch] = useReducer(reducer, undefined, () => createInitialState(1, rng))
   const pressedRef = useRef({ left: false, right: false, up: false, down: false, charging: false })
 
   useEffect(() => {
@@ -149,7 +149,7 @@ export function useTankGameEngine() {
       const now = Date.now()
       const dt = (now - lastTime) / 1000
       lastTime = now
-      dispatch({ type: "TICK", dt, input: { ...pressedRef.current } })
+      dispatch({ type: "TICK", dt, input: { ...pressedRef.current }, rng })
       rafId = requestAnimationFrame(tick)
     }
     rafId = requestAnimationFrame(tick)
@@ -159,7 +159,7 @@ export function useTankGameEngine() {
       window.removeEventListener("keyup", handleKeyUp)
       cancelAnimationFrame(rafId)
     }
-  }, [])
+  }, [rng])
 
   return { state, dispatch }
 }
