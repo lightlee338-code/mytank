@@ -1,17 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { WIND_CHANGE_INTERVAL_MS, WIND_SPEED_MAX, WIND_SPEED_MIN } from "@/config/tank-game"
+import { mulberry32 } from "./mulberry32"
 import { applyDisplaySpeedNoise, pickWeather, pickWind, scheduleNextChangeMs } from "./weather"
-
-function mulberry32(seed: number) {
-  let a = seed
-  return () => {
-    a |= 0
-    a = (a + 0x6d2b79f5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
 
 describe("pickWind", () => {
   it("returns a direction of 1 or -1 and a speed within the configured range", () => {

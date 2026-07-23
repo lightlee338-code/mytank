@@ -19,7 +19,7 @@ describe("LevelMessage", () => {
   })
 
   it("renders nothing during normal gameplay", () => {
-    render(<LevelMessage status="aiming" />)
+    render(<LevelMessage status="ready" />)
     expect(screen.queryByTestId("level-message")).not.toBeInTheDocument()
   })
 })

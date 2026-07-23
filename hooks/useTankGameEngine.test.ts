@@ -7,21 +7,22 @@ import {
   TOTAL_LEVELS,
   WIND_CHANGE_INTERVAL_MS,
 } from "@/config/tank-game"
+import { mulberry32 } from "@/lib/tank-game/mulberry32"
 import { heightAt } from "@/lib/tank-game/terrain"
 import type { GameState, Target } from "@/types/tank-game"
 import { createInitialState, reducer, useTankGameEngine } from "./useTankGameEngine"
 
 const NO_INPUT = { left: false, right: false, up: false, down: false, charging: false }
 
-function mulberry32(seed: number) {
-  let a = seed
-  return () => {
-    a |= 0
-    a = (a + 0x6d2b79f5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+// dt is clamped per-tick inside the reducer, so simulating several seconds requires looping
+// small steps rather than dispatching one huge-dt TICK.
+function advanceTicks(state: GameState, totalSeconds: number, rng: ReturnType<typeof mulberry32>): GameState {
+  const STEP = 0.05
+  let current = state
+  for (let elapsed = 0; elapsed < totalSeconds; elapsed += STEP) {
+    current = reducer(current, { type: "TICK", dt: STEP, input: NO_INPUT, rng })
   }
+  return current
 }
 
 describe("useTankGameEngine - tank movement", () => {
@@ -306,12 +307,7 @@ describe("reducer - target hits and level clear", () => {
     expect(afterHit.status).toBe("levelClear")
     expect(afterHit.targets.every((t) => t.destroyed)).toBe(true)
 
-    const afterTransition = reducer(afterHit, {
-      type: "TICK",
-      dt: LEVEL_TRANSITION_DELAY_MS / 1000 + 0.5,
-      input: NO_INPUT,
-      rng,
-    })
+    const afterTransition = advanceTicks(afterHit, LEVEL_TRANSITION_DELAY_MS / 1000 + 0.5, rng)
     expect(afterTransition.level).toBe(2)
     expect(afterTransition.status).toBe("ready")
     expect(afterTransition.targets.length).toBeGreaterThan(0)
@@ -366,14 +362,33 @@ describe("reducer - game clear at the final level", () => {
     )
     expect(afterHit.status).toBe("levelClear")
 
-    const afterTransition = reducer(afterHit, {
-      type: "TICK",
-      dt: LEVEL_TRANSITION_DELAY_MS / 1000 + 0.5,
-      input: NO_INPUT,
-      rng,
-    })
+    const afterTransition = advanceTicks(afterHit, LEVEL_TRANSITION_DELAY_MS / 1000 + 0.5, rng)
 
     expect(afterTransition.status).toBe("gameClear")
     expect(afterTransition.level).toBe(TOTAL_LEVELS)
+  })
+})
+
+describe("reducer - input is frozen once the round is over", () => {
+  it("ignores movement, aiming, and charging input while status is not 'ready'", () => {
+    const state = createInitialState(1, mulberry32(1))
+    const frozen: GameState = { ...state, status: "gameOver" }
+    const input = { left: false, right: true, up: true, down: false, charging: true }
+
+    const next = reducer(frozen, { type: "TICK", dt: 0.05, input, rng: mulberry32(2) })
+
+    expect(next.tank.x).toBe(frozen.tank.x)
+    expect(next.tank.angle).toBe(frozen.tank.angle)
+    expect(next.tank.power).toBe(frozen.tank.power)
+  })
+
+  it("does not fire while status is not 'ready'", () => {
+    const state = createInitialState(1, mulberry32(1))
+    const frozen: GameState = { ...state, status: "gameOver", tank: { ...state.tank, power: 50 } }
+
+    const next = reducer(frozen, { type: "FIRE" })
+
+    expect(next).toBe(frozen)
+    expect(next.projectile).toBeNull()
   })
 })

@@ -24,3 +24,14 @@ export function impactRadius(projectile: Projectile): number {
   const speed = Math.hypot(projectile.vx, projectile.vy)
   return TERRAIN_DESTROY_BASE_RADIUS + speed * TERRAIN_DESTROY_SPEED_SCALE
 }
+
+export function destroyObstaclesInRadius(
+  obstacles: Obstacle[],
+  x: number,
+  y: number,
+  radius: number
+): Obstacle[] {
+  return obstacles.map((o) =>
+    !o.destroyed && Math.hypot(x - o.x, y - o.y) <= radius + o.radius ? { ...o, destroyed: true } : o
+  )
+}

@@ -14,10 +14,11 @@ import {
   POWER_MAX,
   POWER_MIN,
   POWER_VELOCITY_SCALE,
+  MAX_DT,
   TANK_FALL_SPEED,
   TOTAL_LEVELS,
 } from "@/config/tank-game"
-import { hitsObstacle, hitsTarget, hitsTerrain, impactRadius } from "@/lib/tank-game/collision"
+import { destroyObstaclesInRadius, hitsObstacle, hitsTarget, hitsTerrain, impactRadius } from "@/lib/tank-game/collision"
 import { createLevel } from "@/lib/tank-game/level"
 import { stepProjectile } from "@/lib/tank-game/physics"
 import { destroyTerrainAt, heightAt } from "@/lib/tank-game/terrain"
@@ -78,23 +79,26 @@ export type Action = { type: "TICK"; dt: number; input: TickInput; rng: Rng } | 
 export function reducer(state: GameState, action: Action): GameState {
   switch (action.type) {
     case "TICK": {
-      const { dt, input, rng } = action
+      const dt = Math.min(action.dt, MAX_DT)
+      const { input, rng } = action
       let tank = state.tank
 
-      if (input.left !== input.right) {
-        const x = clamp(tank.x + (input.right ? 1 : -1) * MOVE_SPEED * dt, MOVE_RANGE.min, MOVE_RANGE.max)
-        tank = { ...tank, x }
-      }
-      if (input.up !== input.down) {
-        const angle = clamp(tank.angle + (input.up ? 1 : -1) * ANGLE_SPEED * dt, ANGLE_MIN, ANGLE_MAX)
-        tank = { ...tank, angle }
-      }
-      if (tank.charging !== input.charging) {
-        tank = { ...tank, charging: input.charging }
-      }
-      if (input.charging && state.ammoRemaining > 0) {
-        const power = Math.min(POWER_MAX, tank.power + POWER_CHARGE_RATE * dt)
-        tank = { ...tank, power }
+      if (state.status === "ready") {
+        if (input.left !== input.right) {
+          const x = clamp(tank.x + (input.right ? 1 : -1) * MOVE_SPEED * dt, MOVE_RANGE.min, MOVE_RANGE.max)
+          tank = { ...tank, x }
+        }
+        if (input.up !== input.down) {
+          const angle = clamp(tank.angle + (input.up ? 1 : -1) * ANGLE_SPEED * dt, ANGLE_MIN, ANGLE_MAX)
+          tank = { ...tank, angle }
+        }
+        if (tank.charging !== input.charging) {
+          tank = { ...tank, charging: input.charging }
+        }
+        if (input.charging && state.ammoRemaining > 0) {
+          const power = Math.min(POWER_MAX, tank.power + POWER_CHARGE_RATE * dt)
+          tank = { ...tank, power }
+        }
       }
 
       let projectile = state.projectile ? stepProjectile(state, dt) : null
@@ -118,11 +122,7 @@ export function reducer(state: GameState, action: Action): GameState {
         } else if (hitsTerrain(projectile, terrain) || hitsObstacle(projectile, obstacles)) {
           const radius = impactRadius(projectile)
           terrain = destroyTerrainAt(terrain, projectile.x, radius)
-          obstacles = obstacles.map((o) =>
-            !o.destroyed && Math.hypot(projectile!.x - o.x, projectile!.y - o.y) <= radius + o.radius
-              ? { ...o, destroyed: true }
-              : o
-          )
+          obstacles = destroyObstaclesInRadius(obstacles, projectile.x, projectile.y, radius)
           projectile = null
         }
       }
@@ -182,7 +182,7 @@ export function reducer(state: GameState, action: Action): GameState {
       }
     }
     case "FIRE": {
-      if (state.ammoRemaining <= 0 || (state.status !== "ready" && state.status !== "aiming")) return state
+      if (state.ammoRemaining <= 0 || state.status !== "ready") return state
       const angleRad = (state.tank.angle * Math.PI) / 180
       const speed = state.tank.power * POWER_VELOCITY_SCALE
       return {

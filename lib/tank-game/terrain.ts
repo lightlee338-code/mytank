@@ -20,7 +20,7 @@ export function generateTerrain(rng: Rng = Math.random): Terrain {
   return { heights }
 }
 
-function columnSpacing(columnCount: number): number {
+export function columnSpacing(columnCount: number): number {
   return SCREEN_WIDTH / (columnCount - 1)
 }
 

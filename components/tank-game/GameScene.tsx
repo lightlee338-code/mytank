@@ -1,4 +1,5 @@
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from "@/config/tank-game"
+import { columnSpacing } from "@/lib/tank-game/terrain"
 import type { GameState } from "@/types/tank-game"
 
 function toSvgY(worldY: number): number {
@@ -6,8 +7,7 @@ function toSvgY(worldY: number): number {
 }
 
 function terrainPoints(state: GameState): string {
-  const columnCount = state.terrain.heights.length
-  const spacing = SCREEN_WIDTH / (columnCount - 1)
+  const spacing = columnSpacing(state.terrain.heights.length)
   const ridge = state.terrain.heights.map((h, i) => `${i * spacing},${toSvgY(h)}`).join(" ")
   return `0,${SCREEN_HEIGHT} ${ridge} ${SCREEN_WIDTH},${SCREEN_HEIGHT}`
 }

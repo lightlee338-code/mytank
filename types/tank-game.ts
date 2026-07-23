@@ -1,4 +1,4 @@
-export type GameStatus = "ready" | "aiming" | "levelClear" | "gameOver" | "gameClear"
+export type GameStatus = "ready" | "levelClear" | "gameOver" | "gameClear"
 export type Weather = "clear" | "rain" | "snow"
 
 export type Rng = () => number

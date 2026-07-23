@@ -6,7 +6,7 @@ import { stepProjectile } from "./physics"
 function makeState(projectile: GameState["projectile"], overrides: Partial<GameState> = {}): GameState {
   return {
     level: 1,
-    status: "aiming",
+    status: "ready",
     lives: 3,
     ammoRemaining: 5,
     tank: { x: 400, y: 100, angle: 90, power: 0, charging: false },
@@ -77,6 +77,21 @@ describe("wind effect on trajectory [S5-1]", () => {
     const tailwindDistance = landingDistance(angle, power, tailwind, "clear")
     const noWindDistance = landingDistance(angle, power, noWind, "clear")
     const headwindDistance = landingDistance(angle, power, headwind, "clear")
+
+    expect(tailwindDistance).toBeGreaterThan(noWindDistance)
+    expect(noWindDistance).toBeGreaterThan(headwindDistance)
+  })
+
+  it("[S5-1] holds symmetrically for a leftward launch (angle > 90, vx < 0)", () => {
+    const angle = 135 // fires to the left (vx < 0)
+    const power = 80
+    const noWind: Wind = { direction: 1, speed: 0, displaySpeed: 0 }
+    const tailwind: Wind = { direction: -1, speed: 30, displaySpeed: 30 } // blows left, same as travel
+    const headwind: Wind = { direction: 1, speed: 30, displaySpeed: 30 } // blows right, opposes travel
+
+    const tailwindDistance = Math.abs(landingDistance(angle, power, tailwind, "clear"))
+    const noWindDistance = Math.abs(landingDistance(angle, power, noWind, "clear"))
+    const headwindDistance = Math.abs(landingDistance(angle, power, headwind, "clear"))
 
     expect(tailwindDistance).toBeGreaterThan(noWindDistance)
     expect(noWindDistance).toBeGreaterThan(headwindDistance)

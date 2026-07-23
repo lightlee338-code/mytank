@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { TERRAIN_DESTROY_BASE_RADIUS } from "@/config/tank-game"
 import type { Obstacle, Terrain } from "@/types/tank-game"
-import { hitsObstacle, hitsTerrain, impactRadius } from "./collision"
+import { destroyObstaclesInRadius, hitsObstacle, hitsTerrain, impactRadius } from "./collision"
 
 const terrain: Terrain = { heights: [100, 100, 100] }
 
@@ -36,5 +36,20 @@ describe("impactRadius [S6-2]", () => {
     const fast = impactRadius({ x: 0, y: 0, vx: 0, vy: -200, launchAngle: 90 })
     expect(fast).toBeGreaterThan(slow)
     expect(slow).toBeGreaterThanOrEqual(TERRAIN_DESTROY_BASE_RADIUS)
+  })
+})
+
+describe("destroyObstaclesInRadius", () => {
+  it("destroys only non-destroyed obstacles within the blast radius", () => {
+    const obstacles: Obstacle[] = [
+      { id: "near", x: 100, y: 100, radius: 10, destroyed: false },
+      { id: "far", x: 500, y: 100, radius: 10, destroyed: false },
+      { id: "already-gone", x: 100, y: 100, radius: 10, destroyed: true },
+    ]
+    const result = destroyObstaclesInRadius(obstacles, 100, 100, 5)
+
+    expect(result.find((o) => o.id === "near")!.destroyed).toBe(true)
+    expect(result.find((o) => o.id === "far")!.destroyed).toBe(false)
+    expect(result.find((o) => o.id === "already-gone")!.destroyed).toBe(true)
   })
 })
