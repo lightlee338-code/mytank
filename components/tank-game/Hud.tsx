@@ -16,7 +16,7 @@ export function Hud({ state }: { state: GameState }) {
       className="flex flex-wrap items-center gap-4 rounded-lg bg-card p-3 text-sm text-card-foreground ring-1 ring-foreground/10"
     >
       <span data-testid="hud-level">레벨 {state.level}</span>
-      <span data-testid="hud-lives">목숨 {state.lives}</span>
+      <span data-testid="hud-lives">남은 목숨 {state.lives}</span>
       <span data-testid="hud-ammo">남은 포탄 {state.ammoRemaining}</span>
       <span data-testid="hud-angle">각도 {Math.round(state.tank.angle)}°</span>
       <span data-testid="hud-power">파워 {Math.round(state.tank.power)}</span>

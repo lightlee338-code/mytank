@@ -25,6 +25,9 @@ export default function TankGamePage() {
       <Hud state={state} />
       <LevelMessage status={state.status} />
       <GameScene state={state} />
+      <p data-testid="controls-help" className="text-sm text-muted-foreground">
+        ← → 탱크 이동 · ↑ ↓ 포신 각도 · 스페이스바(누르고 있기) 파워 충전 후 발사
+      </p>
     </main>
   )
 }
