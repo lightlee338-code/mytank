@@ -13,9 +13,10 @@ import {
   POWER_MIN,
   POWER_VELOCITY_SCALE,
 } from "@/config/tank-game"
+import { hitsObstacle, hitsTerrain, impactRadius } from "@/lib/tank-game/collision"
 import { createLevel } from "@/lib/tank-game/level"
 import { stepProjectile } from "@/lib/tank-game/physics"
-import { heightAt } from "@/lib/tank-game/terrain"
+import { destroyTerrainAt, heightAt } from "@/lib/tank-game/terrain"
 import { applyDisplaySpeedNoise, pickWeather, pickWind, scheduleNextChangeMs } from "@/lib/tank-game/weather"
 import type { GameState, Rng } from "@/types/tank-game"
 
@@ -85,7 +86,20 @@ function reducer(state: GameState, action: Action): GameState {
         tank = { ...tank, power }
       }
 
-      const projectile = state.projectile ? stepProjectile(state, dt) : null
+      let projectile = state.projectile ? stepProjectile(state, dt) : null
+      let terrain = state.terrain
+      let obstacles = state.obstacles
+
+      if (projectile && (hitsTerrain(projectile, terrain) || hitsObstacle(projectile, obstacles))) {
+        const radius = impactRadius(projectile)
+        terrain = destroyTerrainAt(terrain, projectile.x, radius)
+        obstacles = obstacles.map((o) =>
+          !o.destroyed && Math.hypot(projectile!.x - o.x, projectile!.y - o.y) <= radius + o.radius
+            ? { ...o, destroyed: true }
+            : o
+        )
+        projectile = null
+      }
 
       let wind = state.wind
       let weather = state.weather
@@ -96,7 +110,7 @@ function reducer(state: GameState, action: Action): GameState {
         nextWeatherChangeAt = scheduleNextChangeMs(rng)
       }
 
-      return { ...state, tank, projectile, wind, weather, nextWeatherChangeAt }
+      return { ...state, tank, projectile, terrain, obstacles, wind, weather, nextWeatherChangeAt }
     }
     case "FIRE": {
       if (state.ammoRemaining <= 0) return state

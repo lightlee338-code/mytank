@@ -36,6 +36,9 @@ export const TOTAL_LEVELS = 15
 export const OBSTACLE_RADIUS = 12
 export const TARGET_RADIUS = 15
 
+export const TERRAIN_DESTROY_BASE_RADIUS = 15
+export const TERRAIN_DESTROY_SPEED_SCALE = 0.2
+
 export function targetCountForLevel(level: number): number {
   return 1 + Math.floor((level - 1) / 3)
 }

@@ -1,0 +1,18 @@
+import { TERRAIN_DESTROY_BASE_RADIUS, TERRAIN_DESTROY_SPEED_SCALE } from "@/config/tank-game"
+import type { Obstacle, Projectile, Terrain } from "@/types/tank-game"
+import { heightAt } from "./terrain"
+
+export function hitsTerrain(projectile: Projectile, terrain: Terrain): boolean {
+  return projectile.y <= heightAt(terrain, projectile.x)
+}
+
+export function hitsObstacle(projectile: Projectile, obstacles: Obstacle[]): boolean {
+  return obstacles.some(
+    (o) => !o.destroyed && Math.hypot(projectile.x - o.x, projectile.y - o.y) <= o.radius
+  )
+}
+
+export function impactRadius(projectile: Projectile): number {
+  const speed = Math.hypot(projectile.vx, projectile.vy)
+  return TERRAIN_DESTROY_BASE_RADIUS + speed * TERRAIN_DESTROY_SPEED_SCALE
+}

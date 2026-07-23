@@ -181,3 +181,49 @@ describe("useTankGameEngine - wind and weather changes", () => {
     expect(result.current.state.nextWeatherChangeAt).toBeLessThanOrEqual(WIND_CHANGE_INTERVAL_MS[1])
   })
 })
+
+describe("useTankGameEngine - terrain destruction", () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("[S6-1] firing straight up and letting the shell fall back craters the terrain near the impact", () => {
+    const rng = mulberry32(11)
+    const { result } = renderHook(() => useTankGameEngine(rng))
+    const heightsBefore = result.current.state.terrain.heights.reduce((a, b) => a + b, 0)
+
+    act(() => {
+      fireEvent.keyDown(window, { key: " " })
+      vi.advanceTimersByTime(200)
+      fireEvent.keyUp(window, { key: " " })
+      vi.advanceTimersByTime(5000)
+    })
+
+    expect(result.current.state.projectile).toBeNull()
+    const heightsAfter = result.current.state.terrain.heights.reduce((a, b) => a + b, 0)
+    expect(heightsAfter).toBeLessThan(heightsBefore)
+  })
+
+  it("[INV-3] terrain destroyed by an earlier impact stays destroyed on later ticks", () => {
+    const rng = mulberry32(11)
+    const { result } = renderHook(() => useTankGameEngine(rng))
+
+    act(() => {
+      fireEvent.keyDown(window, { key: " " })
+      vi.advanceTimersByTime(200)
+      fireEvent.keyUp(window, { key: " " })
+      vi.advanceTimersByTime(5000)
+    })
+    const heightsAfterImpact = [...result.current.state.terrain.heights]
+
+    act(() => {
+      vi.advanceTimersByTime(5000)
+    })
+
+    expect(result.current.state.terrain.heights).toEqual(heightsAfterImpact)
+  })
+})
