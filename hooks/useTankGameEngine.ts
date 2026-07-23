@@ -16,7 +16,7 @@ import {
 import { createLevel } from "@/lib/tank-game/level"
 import { stepProjectile } from "@/lib/tank-game/physics"
 import { heightAt } from "@/lib/tank-game/terrain"
-import { pickWeather, pickWind, scheduleNextChangeMs } from "@/lib/tank-game/weather"
+import { applyDisplaySpeedNoise, pickWeather, pickWind, scheduleNextChangeMs } from "@/lib/tank-game/weather"
 import type { GameState, Rng } from "@/types/tank-game"
 
 function clamp(value: number, min: number, max: number): number {
@@ -29,6 +29,8 @@ function initialTankAngle(): number {
 
 export function createInitialState(level = 1, rng: Rng = Math.random): GameState {
   const levelData = createLevel(level, rng)
+  const weather = pickWeather(rng)
+  const wind = applyDisplaySpeedNoise(pickWind(rng), weather, rng)
   return {
     level,
     status: "ready",
@@ -40,8 +42,8 @@ export function createInitialState(level = 1, rng: Rng = Math.random): GameState
       power: POWER_MIN,
       charging: false,
     },
-    wind: pickWind(rng),
-    weather: pickWeather(rng),
+    wind,
+    weather,
     terrain: levelData.terrain,
     obstacles: levelData.obstacles,
     targets: levelData.targets,
@@ -89,8 +91,8 @@ function reducer(state: GameState, action: Action): GameState {
       let weather = state.weather
       let nextWeatherChangeAt = state.nextWeatherChangeAt - dt * 1000
       if (nextWeatherChangeAt <= 0) {
-        wind = pickWind(rng)
         weather = pickWeather(rng)
+        wind = applyDisplaySpeedNoise(pickWind(rng), weather, rng)
         nextWeatherChangeAt = scheduleNextChangeMs(rng)
       }
 
@@ -110,6 +112,7 @@ function reducer(state: GameState, action: Action): GameState {
           y: originY,
           vx: Math.cos(angleRad) * speed,
           vy: Math.sin(angleRad) * speed,
+          launchAngle: state.tank.angle,
         },
       }
     }

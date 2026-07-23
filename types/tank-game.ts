@@ -35,6 +35,7 @@ export interface Projectile {
   y: number
   vx: number
   vy: number
+  launchAngle: number
 }
 
 export interface Explosion {

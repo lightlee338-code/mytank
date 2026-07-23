@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { WIND_CHANGE_INTERVAL_MS, WIND_SPEED_MAX, WIND_SPEED_MIN } from "@/config/tank-game"
-import { pickWeather, pickWind, scheduleNextChangeMs } from "./weather"
+import { applyDisplaySpeedNoise, pickWeather, pickWind, scheduleNextChangeMs } from "./weather"
 
 function mulberry32(seed: number) {
   let a = seed
@@ -43,5 +43,22 @@ describe("scheduleNextChangeMs", () => {
       expect(ms).toBeGreaterThanOrEqual(min)
       expect(ms).toBeLessThanOrEqual(max)
     }
+  })
+})
+
+describe("applyDisplaySpeedNoise", () => {
+  it("leaves displaySpeed equal to the true speed in clear or rain", () => {
+    const wind = { direction: 1 as const, speed: 20, displaySpeed: 20 }
+    expect(applyDisplaySpeedNoise(wind, "clear", mulberry32(5)).displaySpeed).toBe(20)
+    expect(applyDisplaySpeedNoise(wind, "rain", mulberry32(5)).displaySpeed).toBe(20)
+  })
+
+  it("can offset displaySpeed away from the true speed in snow", () => {
+    const wind = { direction: 1 as const, speed: 20, displaySpeed: 20 }
+    const rng = mulberry32(7)
+    const noisy = applyDisplaySpeedNoise(wind, "snow", rng)
+    expect(noisy.speed).toBe(20)
+    expect(noisy.displaySpeed).not.toBe(20)
+    expect(noisy.displaySpeed).toBeGreaterThanOrEqual(0)
   })
 })

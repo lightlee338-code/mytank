@@ -51,4 +51,18 @@ describe("Hud", () => {
     expect(screen.getByTestId("hud-lives")).toHaveTextContent("2")
     expect(screen.getByTestId("hud-level")).toHaveTextContent("2")
   })
+
+  it("[S5-3] in snow, the displayed wind speed may differ from the actual applied speed", () => {
+    render(
+      <Hud
+        state={makeState({
+          weather: "snow",
+          wind: { direction: 1, speed: 20, displaySpeed: 24 },
+        })}
+      />
+    )
+    // Hud renders wind.displaySpeed (the possibly-noisy value), not the true wind.speed used by physics
+    expect(screen.getByTestId("hud-wind")).toHaveTextContent("24")
+    expect(screen.getByTestId("hud-wind")).not.toHaveTextContent("바람 → 20")
+  })
 })

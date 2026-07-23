@@ -23,6 +23,7 @@ export const GRAVITY = 160
 export const WIND_CHANGE_INTERVAL_MS: [number, number] = [5000, 15000]
 export const WIND_SPEED_MIN = 0
 export const WIND_SPEED_MAX = 40
+export const WIND_ACCEL_SCALE = 2
 export const SNOW_DISPLAY_SPEED_ERROR = 8
 export const RAIN_DRAG = 0.35
 export const SNOW_LOW_ANGLE_THRESHOLD = 30
