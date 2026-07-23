@@ -65,6 +65,7 @@ export interface GameState {
   projectile: Projectile | null
   explosion: Explosion | null
   nextWeatherChangeAt: number
+  levelTransitionAt: number | null
 }
 
 export interface LevelData {

@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { GameScene } from "@/components/tank-game/GameScene"
 import { Hud } from "@/components/tank-game/Hud"
+import { LevelMessage } from "@/components/tank-game/LevelMessage"
 import { useTankGameEngine } from "@/hooks/useTankGameEngine"
 
 export default function TankGamePage() {
@@ -22,6 +23,7 @@ export default function TankGamePage() {
   return (
     <main className="flex min-h-screen flex-col items-center gap-4 p-4">
       <Hud state={state} />
+      <LevelMessage status={state.status} />
       <GameScene state={state} />
     </main>
   )

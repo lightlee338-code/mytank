@@ -5,6 +5,8 @@ import {
   ANGLE_MIN,
   ANGLE_MAX,
   ANGLE_SPEED,
+  EXPLOSION_RADIUS_SCALE,
+  LEVEL_TRANSITION_DELAY_MS,
   LIVES,
   MOVE_RANGE,
   MOVE_SPEED,
@@ -14,7 +16,7 @@ import {
   POWER_VELOCITY_SCALE,
   TANK_FALL_SPEED,
 } from "@/config/tank-game"
-import { hitsObstacle, hitsTerrain, impactRadius } from "@/lib/tank-game/collision"
+import { hitsObstacle, hitsTarget, hitsTerrain, impactRadius } from "@/lib/tank-game/collision"
 import { createLevel } from "@/lib/tank-game/level"
 import { stepProjectile } from "@/lib/tank-game/physics"
 import { destroyTerrainAt, heightAt } from "@/lib/tank-game/terrain"
@@ -29,7 +31,7 @@ function initialTankAngle(): number {
   return (ANGLE_MIN + ANGLE_MAX) / 2
 }
 
-export function createInitialState(level = 1, rng: Rng = Math.random): GameState {
+function enterLevel(level: number, lives: number, rng: Rng): GameState {
   const levelData = createLevel(level, rng)
   const weather = pickWeather(rng)
   const wind = applyDisplaySpeedNoise(pickWind(rng), weather, rng)
@@ -37,7 +39,7 @@ export function createInitialState(level = 1, rng: Rng = Math.random): GameState
   return {
     level,
     status: "ready",
-    lives: LIVES,
+    lives,
     ammoRemaining: levelData.ammo,
     tank: {
       x: tankX,
@@ -54,7 +56,12 @@ export function createInitialState(level = 1, rng: Rng = Math.random): GameState
     projectile: null,
     explosion: null,
     nextWeatherChangeAt: scheduleNextChangeMs(rng),
+    levelTransitionAt: null,
   }
+}
+
+export function createInitialState(level = 1, rng: Rng = Math.random): GameState {
+  return enterLevel(level, LIVES, rng)
 }
 
 interface TickInput {
@@ -65,9 +72,9 @@ interface TickInput {
   charging: boolean
 }
 
-type Action = { type: "TICK"; dt: number; input: TickInput; rng: Rng } | { type: "FIRE" }
+export type Action = { type: "TICK"; dt: number; input: TickInput; rng: Rng } | { type: "FIRE" }
 
-function reducer(state: GameState, action: Action): GameState {
+export function reducer(state: GameState, action: Action): GameState {
   switch (action.type) {
     case "TICK": {
       const { dt, input, rng } = action
@@ -92,16 +99,31 @@ function reducer(state: GameState, action: Action): GameState {
       let projectile = state.projectile ? stepProjectile(state, dt) : null
       let terrain = state.terrain
       let obstacles = state.obstacles
+      let targets = state.targets
+      let explosion = state.explosion
+      let status = state.status
+      let levelTransitionAt = state.levelTransitionAt
 
-      if (projectile && (hitsTerrain(projectile, terrain) || hitsObstacle(projectile, obstacles))) {
-        const radius = impactRadius(projectile)
-        terrain = destroyTerrainAt(terrain, projectile.x, radius)
-        obstacles = obstacles.map((o) =>
-          !o.destroyed && Math.hypot(projectile!.x - o.x, projectile!.y - o.y) <= radius + o.radius
-            ? { ...o, destroyed: true }
-            : o
-        )
-        projectile = null
+      if (projectile) {
+        const hitTarget = hitsTarget(projectile, targets)
+        if (hitTarget) {
+          targets = targets.map((t) => (t.id === hitTarget.id ? { ...t, destroyed: true } : t))
+          explosion = { x: hitTarget.x, y: hitTarget.y, radius: hitTarget.radius * EXPLOSION_RADIUS_SCALE }
+          projectile = null
+          if (targets.every((t) => t.destroyed)) {
+            status = "levelClear"
+            levelTransitionAt = LEVEL_TRANSITION_DELAY_MS
+          }
+        } else if (hitsTerrain(projectile, terrain) || hitsObstacle(projectile, obstacles)) {
+          const radius = impactRadius(projectile)
+          terrain = destroyTerrainAt(terrain, projectile.x, radius)
+          obstacles = obstacles.map((o) =>
+            !o.destroyed && Math.hypot(projectile!.x - o.x, projectile!.y - o.y) <= radius + o.radius
+              ? { ...o, destroyed: true }
+              : o
+          )
+          projectile = null
+        }
       }
 
       const groundHeight = heightAt(terrain, tank.x)
@@ -120,16 +142,37 @@ function reducer(state: GameState, action: Action): GameState {
         nextWeatherChangeAt = scheduleNextChangeMs(rng)
       }
 
-      return { ...state, tank, projectile, terrain, obstacles, wind, weather, nextWeatherChangeAt }
+      if (status === "levelClear" && levelTransitionAt !== null) {
+        levelTransitionAt -= dt * 1000
+        if (levelTransitionAt <= 0) {
+          return enterLevel(state.level + 1, state.lives, rng)
+        }
+      }
+
+      return {
+        ...state,
+        tank,
+        projectile,
+        terrain,
+        obstacles,
+        targets,
+        explosion,
+        status,
+        levelTransitionAt,
+        wind,
+        weather,
+        nextWeatherChangeAt,
+      }
     }
     case "FIRE": {
-      if (state.ammoRemaining <= 0) return state
+      if (state.ammoRemaining <= 0 || (state.status !== "ready" && state.status !== "aiming")) return state
       const angleRad = (state.tank.angle * Math.PI) / 180
       const speed = state.tank.power * POWER_VELOCITY_SCALE
       return {
         ...state,
         ammoRemaining: state.ammoRemaining - 1,
         tank: { ...state.tank, power: POWER_MIN, charging: false },
+        explosion: null,
         projectile: {
           x: state.tank.x,
           y: state.tank.y,

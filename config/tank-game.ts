@@ -41,6 +41,9 @@ export const TERRAIN_DESTROY_SPEED_SCALE = 0.2
 
 export const TANK_FALL_SPEED = 150
 
+export const EXPLOSION_RADIUS_SCALE = 1.5
+export const LEVEL_TRANSITION_DELAY_MS = 1500
+
 export function targetCountForLevel(level: number): number {
   return 1 + Math.floor((level - 1) / 3)
 }

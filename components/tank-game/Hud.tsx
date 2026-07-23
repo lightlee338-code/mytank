@@ -18,8 +18,8 @@ export function Hud({ state }: { state: GameState }) {
       <span data-testid="hud-level">레벨 {state.level}</span>
       <span data-testid="hud-lives">목숨 {state.lives}</span>
       <span data-testid="hud-ammo">남은 포탄 {state.ammoRemaining}</span>
-      <span data-testid="hud-angle">각도 {state.tank.angle}°</span>
-      <span data-testid="hud-power">파워 {state.tank.power}</span>
+      <span data-testid="hud-angle">각도 {Math.round(state.tank.angle)}°</span>
+      <span data-testid="hud-power">파워 {Math.round(state.tank.power)}</span>
       <div
         role="progressbar"
         aria-label="파워 게이지"
@@ -35,7 +35,7 @@ export function Hud({ state }: { state: GameState }) {
         />
       </div>
       <span data-testid="hud-wind">
-        바람 {state.wind.direction === 1 ? "→" : "←"} {state.wind.displaySpeed}
+        바람 {state.wind.direction === 1 ? "→" : "←"} {Math.round(state.wind.displaySpeed)}
       </span>
       <span data-testid="hud-weather">날씨 {WEATHER_LABEL[state.weather]}</span>
     </div>

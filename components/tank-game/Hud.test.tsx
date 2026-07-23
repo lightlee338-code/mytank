@@ -18,6 +18,7 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     projectile: null,
     explosion: null,
     nextWeatherChangeAt: 0,
+    levelTransitionAt: null,
     ...overrides,
   }
 }

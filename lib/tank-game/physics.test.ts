@@ -18,6 +18,7 @@ function makeState(projectile: GameState["projectile"], overrides: Partial<GameS
     projectile,
     explosion: null,
     nextWeatherChangeAt: 0,
+    levelTransitionAt: null,
     ...overrides,
   }
 }

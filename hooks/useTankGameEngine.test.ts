@@ -1,8 +1,11 @@
 import { act, fireEvent, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { MOVE_RANGE, POWER_VELOCITY_SCALE, WIND_CHANGE_INTERVAL_MS } from "@/config/tank-game"
+import { LEVEL_TRANSITION_DELAY_MS, MOVE_RANGE, POWER_VELOCITY_SCALE, WIND_CHANGE_INTERVAL_MS } from "@/config/tank-game"
 import { heightAt } from "@/lib/tank-game/terrain"
-import { useTankGameEngine } from "./useTankGameEngine"
+import type { GameState, Target } from "@/types/tank-game"
+import { createInitialState, reducer, useTankGameEngine } from "./useTankGameEngine"
+
+const NO_INPUT = { left: false, right: false, up: false, down: false, charging: false }
 
 function mulberry32(seed: number) {
   let a = seed
@@ -260,5 +263,52 @@ describe("useTankGameEngine - tank descent after terrain collapse", () => {
 
     expect(result.current.state.tank.y).toBeCloseTo(groundAfterCrater, 5)
     expect(result.current.state.tank.y).toBeLessThan(groundBefore)
+  })
+})
+
+describe("reducer - target hits and level clear", () => {
+  function baseState(targets: Target[]): GameState {
+    const state = createInitialState(1, mulberry32(1))
+    return {
+      ...state,
+      wind: { direction: 1, speed: 0, displaySpeed: 0 },
+      targets,
+      projectile: { x: 400, y: 100, vx: 0, vy: 0, launchAngle: 90 },
+    }
+  }
+
+  it("[S8-1] a projectile reaching a target destroys it, shows an explosion, and decrements the remaining count", () => {
+    const hitTarget: Target = { id: "t1", x: 400, y: 100, radius: 15, destroyed: false }
+    const otherTarget: Target = { id: "t2", x: 600, y: 100, radius: 15, destroyed: false }
+    const state = baseState([hitTarget, otherTarget])
+
+    const next = reducer(state, { type: "TICK", dt: 0.016, input: NO_INPUT, rng: mulberry32(5) })
+
+    expect(next.targets.find((t) => t.id === "t1")!.destroyed).toBe(true)
+    expect(next.targets.find((t) => t.id === "t2")!.destroyed).toBe(false)
+    expect(next.explosion).not.toBeNull()
+    expect(next.projectile).toBeNull()
+    expect(next.targets.filter((t) => !t.destroyed)).toHaveLength(1)
+  })
+
+  it("[S8-2] destroying the last target shows levelClear and advances to the next level after the transition delay", () => {
+    const onlyTarget: Target = { id: "only", x: 400, y: 100, radius: 15, destroyed: false }
+    const state = baseState([onlyTarget])
+    const rng = mulberry32(7)
+
+    const afterHit = reducer(state, { type: "TICK", dt: 0.016, input: NO_INPUT, rng })
+    expect(afterHit.status).toBe("levelClear")
+    expect(afterHit.targets.every((t) => t.destroyed)).toBe(true)
+
+    const afterTransition = reducer(afterHit, {
+      type: "TICK",
+      dt: LEVEL_TRANSITION_DELAY_MS / 1000 + 0.5,
+      input: NO_INPUT,
+      rng,
+    })
+    expect(afterTransition.level).toBe(2)
+    expect(afterTransition.status).toBe("ready")
+    expect(afterTransition.targets.length).toBeGreaterThan(0)
+    expect(afterTransition.targets.every((t) => !t.destroyed)).toBe(true)
   })
 })
