@@ -312,3 +312,38 @@ describe("reducer - target hits and level clear", () => {
     expect(afterTransition.targets.every((t) => !t.destroyed)).toBe(true)
   })
 })
+
+describe("reducer - level failure and life loss", () => {
+  function failureState(lives: number, level = 3): GameState {
+    const state = createInitialState(level, mulberry32(level))
+    return {
+      ...state,
+      lives,
+      ammoRemaining: 0,
+      targets: [{ id: "remaining", x: 400, y: 100, radius: 15, destroyed: false }],
+      projectile: null,
+    }
+  }
+
+  it("[S9-1][S9-2] running out of ammo with targets remaining decrements lives and restarts the same level with new terrain", () => {
+    const state = failureState(3, 3)
+    const terrainBefore = state.terrain.heights
+
+    const next = reducer(state, { type: "TICK", dt: 0.016, input: NO_INPUT, rng: mulberry32(123) })
+
+    expect(next.lives).toBe(2)
+    expect(next.level).toBe(3)
+    expect(next.status).toBe("ready")
+    expect(next.terrain.heights).not.toEqual(terrainBefore)
+    expect(next.targets.every((t) => !t.destroyed)).toBe(true)
+  })
+
+  it("[S9-3] losing the last life shows gameOver", () => {
+    const state = failureState(1, 3)
+
+    const next = reducer(state, { type: "TICK", dt: 0.016, input: NO_INPUT, rng: mulberry32(123) })
+
+    expect(next.lives).toBe(0)
+    expect(next.status).toBe("gameOver")
+  })
+})

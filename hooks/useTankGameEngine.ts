@@ -126,6 +126,16 @@ export function reducer(state: GameState, action: Action): GameState {
         }
       }
 
+      let lives = state.lives
+      if (!projectile && status !== "gameOver" && state.ammoRemaining === 0 && !targets.every((t) => t.destroyed)) {
+        lives -= 1
+        if (lives <= 0) {
+          status = "gameOver"
+        } else {
+          return enterLevel(state.level, lives, rng)
+        }
+      }
+
       const groundHeight = heightAt(terrain, tank.x)
       if (tank.y > groundHeight) {
         tank = { ...tank, y: Math.max(groundHeight, tank.y - TANK_FALL_SPEED * dt) }
@@ -158,6 +168,7 @@ export function reducer(state: GameState, action: Action): GameState {
         targets,
         explosion,
         status,
+        lives,
         levelTransitionAt,
         wind,
         weather,

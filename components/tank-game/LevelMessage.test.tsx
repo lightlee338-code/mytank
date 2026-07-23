@@ -8,6 +8,11 @@ describe("LevelMessage", () => {
     expect(screen.getByTestId("level-message")).toHaveTextContent("레벨 클리어")
   })
 
+  it("[S9-3] shows the game-over message when status is gameOver", () => {
+    render(<LevelMessage status="gameOver" />)
+    expect(screen.getByTestId("level-message")).toHaveTextContent("게임 오버")
+  })
+
   it("renders nothing during normal gameplay", () => {
     render(<LevelMessage status="aiming" />)
     expect(screen.queryByTestId("level-message")).not.toBeInTheDocument()
