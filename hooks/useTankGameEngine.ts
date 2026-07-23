@@ -12,6 +12,7 @@ import {
   POWER_MAX,
   POWER_MIN,
   POWER_VELOCITY_SCALE,
+  TANK_FALL_SPEED,
 } from "@/config/tank-game"
 import { hitsObstacle, hitsTerrain, impactRadius } from "@/lib/tank-game/collision"
 import { createLevel } from "@/lib/tank-game/level"
@@ -32,13 +33,15 @@ export function createInitialState(level = 1, rng: Rng = Math.random): GameState
   const levelData = createLevel(level, rng)
   const weather = pickWeather(rng)
   const wind = applyDisplaySpeedNoise(pickWind(rng), weather, rng)
+  const tankX = (MOVE_RANGE.min + MOVE_RANGE.max) / 2
   return {
     level,
     status: "ready",
     lives: LIVES,
     ammoRemaining: levelData.ammo,
     tank: {
-      x: (MOVE_RANGE.min + MOVE_RANGE.max) / 2,
+      x: tankX,
+      y: heightAt(levelData.terrain, tankX),
       angle: initialTankAngle(),
       power: POWER_MIN,
       charging: false,
@@ -101,6 +104,13 @@ function reducer(state: GameState, action: Action): GameState {
         projectile = null
       }
 
+      const groundHeight = heightAt(terrain, tank.x)
+      if (tank.y > groundHeight) {
+        tank = { ...tank, y: Math.max(groundHeight, tank.y - TANK_FALL_SPEED * dt) }
+      } else if (tank.y !== groundHeight) {
+        tank = { ...tank, y: groundHeight }
+      }
+
       let wind = state.wind
       let weather = state.weather
       let nextWeatherChangeAt = state.nextWeatherChangeAt - dt * 1000
@@ -116,14 +126,13 @@ function reducer(state: GameState, action: Action): GameState {
       if (state.ammoRemaining <= 0) return state
       const angleRad = (state.tank.angle * Math.PI) / 180
       const speed = state.tank.power * POWER_VELOCITY_SCALE
-      const originY = heightAt(state.terrain, state.tank.x)
       return {
         ...state,
         ammoRemaining: state.ammoRemaining - 1,
         tank: { ...state.tank, power: POWER_MIN, charging: false },
         projectile: {
           x: state.tank.x,
-          y: originY,
+          y: state.tank.y,
           vx: Math.cos(angleRad) * speed,
           vy: Math.sin(angleRad) * speed,
           launchAngle: state.tank.angle,

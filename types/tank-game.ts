@@ -5,6 +5,7 @@ export type Rng = () => number
 
 export interface Tank {
   x: number
+  y: number
   angle: number
   power: number
   charging: boolean

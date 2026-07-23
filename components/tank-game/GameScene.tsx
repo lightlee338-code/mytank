@@ -1,5 +1,4 @@
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from "@/config/tank-game"
-import { heightAt } from "@/lib/tank-game/terrain"
 import type { GameState } from "@/types/tank-game"
 
 function toSvgY(worldY: number): number {
@@ -14,7 +13,7 @@ function terrainPoints(state: GameState): string {
 }
 
 export function GameScene({ state }: { state: GameState }) {
-  const tankY = heightAt(state.terrain, state.tank.x)
+  const tankY = state.tank.y
   const barrelLength = 24
   const barrelRad = (state.tank.angle * Math.PI) / 180
 

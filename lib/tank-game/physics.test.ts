@@ -9,7 +9,7 @@ function makeState(projectile: GameState["projectile"], overrides: Partial<GameS
     status: "aiming",
     lives: 3,
     ammoRemaining: 5,
-    tank: { x: 400, angle: 90, power: 0, charging: false },
+    tank: { x: 400, y: 100, angle: 90, power: 0, charging: false },
     wind: { direction: 1, speed: 0, displaySpeed: 0 },
     weather: "clear",
     terrain: { heights: [100] },

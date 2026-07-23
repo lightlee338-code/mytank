@@ -9,7 +9,7 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     status: "ready",
     lives: 3,
     ammoRemaining: 5,
-    tank: { x: 400, angle: 45, power: 0, charging: false },
+    tank: { x: 400, y: 100, angle: 45, power: 0, charging: false },
     wind: { direction: 1, speed: 10, displaySpeed: 10 },
     weather: "clear",
     terrain: { heights: [100] },

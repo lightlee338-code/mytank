@@ -1,6 +1,7 @@
 import { act, fireEvent, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { MOVE_RANGE, POWER_VELOCITY_SCALE, WIND_CHANGE_INTERVAL_MS } from "@/config/tank-game"
+import { heightAt } from "@/lib/tank-game/terrain"
 import { useTankGameEngine } from "./useTankGameEngine"
 
 function mulberry32(seed: number) {
@@ -225,5 +226,39 @@ describe("useTankGameEngine - terrain destruction", () => {
     })
 
     expect(result.current.state.terrain.heights).toEqual(heightsAfterImpact)
+  })
+})
+
+describe("useTankGameEngine - tank descent after terrain collapse", () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("[S7-1] the tank settles down onto the terrain surface once the ground beneath it is destroyed", () => {
+    const rng = mulberry32(11)
+    const { result } = renderHook(() => useTankGameEngine(rng))
+    const groundBefore = result.current.state.tank.y
+
+    act(() => {
+      fireEvent.keyDown(window, { key: " " })
+      vi.advanceTimersByTime(200)
+      fireEvent.keyUp(window, { key: " " })
+      vi.advanceTimersByTime(5000)
+    })
+
+    const groundAfterCrater = heightAt(result.current.state.terrain, result.current.state.tank.x)
+    expect(groundAfterCrater).toBeLessThan(groundBefore)
+
+    // give the tank plenty of extra ticks to finish settling onto the new (lower) surface
+    act(() => {
+      vi.advanceTimersByTime(5000)
+    })
+
+    expect(result.current.state.tank.y).toBeCloseTo(groundAfterCrater, 5)
+    expect(result.current.state.tank.y).toBeLessThan(groundBefore)
   })
 })
