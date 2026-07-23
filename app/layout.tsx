@@ -6,8 +6,8 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
-  title: "Kanban Todo",
-  description: "Kanban board application",
+  title: "탱크 포격 게임",
+  description: "키보드로 조작하는 2D 탱크 포격 게임",
 };
 
 export default function RootLayout({
