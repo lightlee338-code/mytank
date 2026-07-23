@@ -1,6 +1,12 @@
 import { act, fireEvent, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { LEVEL_TRANSITION_DELAY_MS, MOVE_RANGE, POWER_VELOCITY_SCALE, WIND_CHANGE_INTERVAL_MS } from "@/config/tank-game"
+import {
+  LEVEL_TRANSITION_DELAY_MS,
+  MOVE_RANGE,
+  POWER_VELOCITY_SCALE,
+  TOTAL_LEVELS,
+  WIND_CHANGE_INTERVAL_MS,
+} from "@/config/tank-game"
 import { heightAt } from "@/lib/tank-game/terrain"
 import type { GameState, Target } from "@/types/tank-game"
 import { createInitialState, reducer, useTankGameEngine } from "./useTankGameEngine"
@@ -345,5 +351,29 @@ describe("reducer - level failure and life loss", () => {
 
     expect(next.lives).toBe(0)
     expect(next.status).toBe("gameOver")
+  })
+})
+
+describe("reducer - game clear at the final level", () => {
+  it("[S10-3] clearing level 15's last target shows gameClear instead of advancing to a level 16", () => {
+    const state = createInitialState(TOTAL_LEVELS, mulberry32(TOTAL_LEVELS))
+    const onlyTarget: Target = { id: "only", x: 400, y: 100, radius: 15, destroyed: false }
+    const rng = mulberry32(50)
+
+    const afterHit = reducer(
+      { ...state, wind: { direction: 1, speed: 0, displaySpeed: 0 }, targets: [onlyTarget], projectile: { x: 400, y: 100, vx: 0, vy: 0, launchAngle: 90 } },
+      { type: "TICK", dt: 0.016, input: NO_INPUT, rng }
+    )
+    expect(afterHit.status).toBe("levelClear")
+
+    const afterTransition = reducer(afterHit, {
+      type: "TICK",
+      dt: LEVEL_TRANSITION_DELAY_MS / 1000 + 0.5,
+      input: NO_INPUT,
+      rng,
+    })
+
+    expect(afterTransition.status).toBe("gameClear")
+    expect(afterTransition.level).toBe(TOTAL_LEVELS)
   })
 })

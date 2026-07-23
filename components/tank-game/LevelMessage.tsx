@@ -3,6 +3,7 @@ import type { GameStatus } from "@/types/tank-game"
 const MESSAGES: Partial<Record<GameStatus, string>> = {
   levelClear: "레벨 클리어",
   gameOver: "게임 오버",
+  gameClear: "게임 클리어",
 }
 
 export function LevelMessage({ status }: { status: GameStatus }) {

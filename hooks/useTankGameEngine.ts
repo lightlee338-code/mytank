@@ -15,6 +15,7 @@ import {
   POWER_MIN,
   POWER_VELOCITY_SCALE,
   TANK_FALL_SPEED,
+  TOTAL_LEVELS,
 } from "@/config/tank-game"
 import { hitsObstacle, hitsTarget, hitsTerrain, impactRadius } from "@/lib/tank-game/collision"
 import { createLevel } from "@/lib/tank-game/level"
@@ -155,7 +156,12 @@ export function reducer(state: GameState, action: Action): GameState {
       if (status === "levelClear" && levelTransitionAt !== null) {
         levelTransitionAt -= dt * 1000
         if (levelTransitionAt <= 0) {
-          return enterLevel(state.level + 1, state.lives, rng)
+          if (state.level >= TOTAL_LEVELS) {
+            status = "gameClear"
+            levelTransitionAt = null
+          } else {
+            return enterLevel(state.level + 1, state.lives, rng)
+          }
         }
       }
 

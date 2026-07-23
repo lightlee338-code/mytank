@@ -13,6 +13,11 @@ describe("LevelMessage", () => {
     expect(screen.getByTestId("level-message")).toHaveTextContent("게임 오버")
   })
 
+  it("[S10-3] shows the game-clear message when status is gameClear", () => {
+    render(<LevelMessage status="gameClear" />)
+    expect(screen.getByTestId("level-message")).toHaveTextContent("게임 클리어")
+  })
+
   it("renders nothing during normal gameplay", () => {
     render(<LevelMessage status="aiming" />)
     expect(screen.queryByTestId("level-message")).not.toBeInTheDocument()
