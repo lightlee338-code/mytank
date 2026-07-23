@@ -10,12 +10,13 @@ export const MOVE_RANGE = { min: 250, max: 550 }
 export const MOVE_SPEED = 120
 
 export const ANGLE_MIN = 0
-export const ANGLE_MAX = 90
+export const ANGLE_MAX = 180
 export const ANGLE_SPEED = 60
 
 export const POWER_MIN = 0
 export const POWER_MAX = 100
 export const POWER_CHARGE_RATE = 60
+export const POWER_VELOCITY_SCALE = 3
 
 export const GRAVITY = 160
 

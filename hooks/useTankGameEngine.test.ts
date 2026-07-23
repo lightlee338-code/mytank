@@ -1,6 +1,6 @@
 import { act, fireEvent, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { MOVE_RANGE } from "@/config/tank-game"
+import { MOVE_RANGE, POWER_VELOCITY_SCALE } from "@/config/tank-game"
 import { useTankGameEngine } from "./useTankGameEngine"
 
 describe("useTankGameEngine - tank movement", () => {
@@ -90,5 +90,58 @@ describe("useTankGameEngine - barrel angle", () => {
     })
 
     expect(result.current.state.tank.angle).toBeLessThan(startAngle)
+  })
+})
+
+describe("useTankGameEngine - power charge and fire", () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("[S3-1] holding Space charges the power gauge up over time", () => {
+    const { result } = renderHook(() => useTankGameEngine())
+
+    act(() => {
+      fireEvent.keyDown(window, { key: " " })
+      vi.advanceTimersByTime(150)
+    })
+    const midPower = result.current.state.tank.power
+    expect(midPower).toBeGreaterThan(0)
+
+    act(() => {
+      vi.advanceTimersByTime(150)
+    })
+    expect(result.current.state.tank.power).toBeGreaterThan(midPower)
+
+    act(() => {
+      fireEvent.keyUp(window, { key: " " })
+    })
+  })
+
+  it("[S3-2] releasing Space fires a projectile at the charged power and decrements remaining ammo by 1", () => {
+    const { result } = renderHook(() => useTankGameEngine())
+    const startAmmo = result.current.state.ammoRemaining
+
+    act(() => {
+      fireEvent.keyDown(window, { key: " " })
+      vi.advanceTimersByTime(300)
+    })
+    const chargedPower = result.current.state.tank.power
+    expect(chargedPower).toBeGreaterThan(0)
+
+    act(() => {
+      fireEvent.keyUp(window, { key: " " })
+    })
+
+    expect(result.current.state.ammoRemaining).toBe(startAmmo - 1)
+    expect(result.current.state.tank.power).toBe(0)
+    expect(result.current.state.projectile).not.toBeNull()
+    // initial angle points straight up (90deg): all charged power becomes vy, vx stays 0
+    expect(result.current.state.projectile!.vx).toBeCloseTo(0)
+    expect(result.current.state.projectile!.vy).toBeCloseTo(chargedPower * POWER_VELOCITY_SCALE, 0)
   })
 })
