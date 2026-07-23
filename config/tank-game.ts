@@ -7,6 +7,7 @@ export const TERRAIN_MAX_HEIGHT = 200
 export const TERRAIN_STEP_VARIANCE = 20
 
 export const MOVE_RANGE = { min: 250, max: 550 }
+export const MOVE_SPEED = 120
 
 export const ANGLE_MIN = 0
 export const ANGLE_MAX = 90
