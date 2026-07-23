@@ -11,7 +11,7 @@ export const MOVE_SPEED = 120
 
 export const ANGLE_MIN = 0
 export const ANGLE_MAX = 90
-export const ANGLE_STEP = 2
+export const ANGLE_SPEED = 60
 
 export const POWER_MIN = 0
 export const POWER_MAX = 100

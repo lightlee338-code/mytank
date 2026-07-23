@@ -56,3 +56,39 @@ describe("useTankGameEngine - tank movement", () => {
     expect(result.current.state.tank.x).toBe(MOVE_RANGE.max)
   })
 })
+
+describe("useTankGameEngine - barrel angle", () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("[S2-1] holding ArrowUp increases the displayed angle", () => {
+    const { result } = renderHook(() => useTankGameEngine())
+    const startAngle = result.current.state.tank.angle
+
+    act(() => {
+      fireEvent.keyDown(window, { key: "ArrowUp" })
+      vi.advanceTimersByTime(300)
+      fireEvent.keyUp(window, { key: "ArrowUp" })
+    })
+
+    expect(result.current.state.tank.angle).toBeGreaterThan(startAngle)
+  })
+
+  it("[S2-2] holding ArrowDown decreases the displayed angle", () => {
+    const { result } = renderHook(() => useTankGameEngine())
+    const startAngle = result.current.state.tank.angle
+
+    act(() => {
+      fireEvent.keyDown(window, { key: "ArrowDown" })
+      vi.advanceTimersByTime(300)
+      fireEvent.keyUp(window, { key: "ArrowDown" })
+    })
+
+    expect(result.current.state.tank.angle).toBeLessThan(startAngle)
+  })
+})
